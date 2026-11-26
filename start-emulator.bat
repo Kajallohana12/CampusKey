@@ -1,0 +1,3 @@
+@echo off
+echo Starting CampusKey Pixel 8 Emulator...
+start "" "%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe" -avd CampusKey_Pixel_8_API_37

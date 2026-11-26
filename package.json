@@ -1,0 +1,14 @@
+{
+  "name": "campuskey",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix mobile start",
+    "dev": "npm --prefix web run dev",
+    "backend": "dotnet run --project src/CampusKey.Api",
+    "mobile": "npm --prefix mobile start",
+    "android": "npm --prefix mobile run android",
+    "emulator": "npm --prefix mobile run android",
+    "web": "npm --prefix web run dev",
+    "all": "node scripts/dev.mjs"
+  }
+}

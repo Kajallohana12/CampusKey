@@ -1,0 +1,565 @@
+// CampusKey implemented schema, generated from SQL Server (CampusKeyDb).
+// Paste this file into https://dbdiagram.io to render and export the ERD.
+
+Table [AdmitCardRequests] {
+  [Id] uniqueidentifier [pk, not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [ExamTermId] uniqueidentifier [not null]
+  [Status] nvarchar(32) [not null]
+  [ReviewedByUserId] uniqueidentifier
+  [ReviewedAtUtc] datetime2
+  [RejectionReason] nvarchar(512)
+  [ExamDate] date
+  [StartTime] time
+  [Room] nvarchar(64)
+  [SeatNo] nvarchar(32)
+  [Instructions] nvarchar(2000)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [AdmitCards] {
+  [Id] uniqueidentifier [pk, not null]
+  [RequestId] uniqueidentifier [not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [ExamTermId] uniqueidentifier [not null]
+  [CardNumber] nvarchar(32) [not null]
+  [SignatureId] uniqueidentifier [not null]
+  [IssuedAtUtc] datetime2 [not null]
+  [HtmlHash] nvarchar(128)
+  [IsActive] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [AuditLogs] {
+  [Id] uniqueidentifier [pk, not null]
+  [UserId] uniqueidentifier
+  [Action] nvarchar(64) [not null]
+  [Entity] nvarchar(64)
+  [EntityId] nvarchar(64)
+  [MetadataJson] nvarchar(4000)
+  [IpAddress] nvarchar(64)
+  [UserAgent] nvarchar(256)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [BookCopies] {
+  [Id] uniqueidentifier [pk, not null]
+  [BookId] uniqueidentifier [not null]
+  [Barcode] nvarchar(64) [not null]
+  [Status] nvarchar(32) [not null]
+  [Condition] nvarchar(256)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [BookLoans] {
+  [Id] uniqueidentifier [pk, not null]
+  [BookCopyId] uniqueidentifier [not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [IssuedByUserId] uniqueidentifier [not null]
+  [IssuedAtUtc] datetime2 [not null]
+  [DueAtUtc] datetime2 [not null]
+  [ReturnedAtUtc] datetime2
+  [ReturnedToUserId] uniqueidentifier
+  [Status] nvarchar(32) [not null]
+  [FineAmount] decimal(10,2) [not null]
+  [FinePaid] bit [not null]
+  [PaidAtUtc] datetime2
+  [Notes] nvarchar(1000)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [Books] {
+  [Id] uniqueidentifier [pk, not null]
+  [Isbn] nvarchar(32)
+  [Title] nvarchar(256) [not null]
+  [Author] nvarchar(256) [not null]
+  [Publisher] nvarchar(160)
+  [Category] nvarchar(64)
+  [ShelfLocation] nvarchar(64)
+  [TotalCopies] int [not null]
+  [AvailableCopies] int [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [BorrowConditionPhotos] {
+  [Id] uniqueidentifier [pk, not null]
+  [HandoverId] uniqueidentifier [not null]
+  [Stage] nvarchar(32) [not null]
+  [FilePath] nvarchar(512) [not null]
+  [ContentType] nvarchar(64) [not null]
+  [FileSizeBytes] bigint [not null]
+  [SortOrder] int [not null]
+  [CapturedAtUtc] datetime2 [not null]
+  [UploadedByUserId] uniqueidentifier [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [BorrowHandovers] {
+  [Id] uniqueidentifier [pk, not null]
+  [PostId] uniqueidentifier [not null]
+  [OfferId] uniqueidentifier [not null]
+  [LenderUserId] uniqueidentifier [not null]
+  [BorrowerUserId] uniqueidentifier [not null]
+  [HandedOverAtUtc] datetime2 [not null]
+  [DueAtUtc] datetime2 [not null]
+  [ReturnedAtUtc] datetime2
+  [Status] nvarchar(32) [not null]
+  [BorrowerVerifiedVia] nvarchar(32) [not null]
+  [BorrowerScanLogId] uniqueidentifier
+  [HandoverNotes] nvarchar(2000)
+  [ReturnNotes] nvarchar(2000)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [BorrowOffers] {
+  [Id] uniqueidentifier [pk, not null]
+  [PostId] uniqueidentifier [not null]
+  [LenderUserId] uniqueidentifier [not null]
+  [Message] nvarchar(1000)
+  [Status] nvarchar(32) [not null]
+  [RespondedAtUtc] datetime2
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [BorrowOverdueReports] {
+  [Id] uniqueidentifier [pk, not null]
+  [HandoverId] uniqueidentifier [not null]
+  [ThresholdMinutes] int [not null]
+  [GeneratedAtUtc] datetime2 [not null]
+  [MinutesOverdue] int [not null]
+  [ReportHtml] nvarchar(max) [not null]
+  [NotifiedAtUtc] datetime2
+  [ResolvedAtUtc] datetime2
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [BorrowPosts] {
+  [Id] uniqueidentifier [pk, not null]
+  [OwnerUserId] uniqueidentifier [not null]
+  [Title] nvarchar(160) [not null]
+  [Description] nvarchar(2000)
+  [Category] nvarchar(64)
+  [Status] nvarchar(32) [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [CardRequests] {
+  [Id] uniqueidentifier [pk, not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [Status] nvarchar(32) [not null]
+  [ReviewedByUserId] uniqueidentifier
+  [ReviewedAtUtc] datetime2
+  [RejectionReason] nvarchar(512)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [CardScanLogs] {
+  [Id] uniqueidentifier [pk, not null]
+  [DigitalCardId] uniqueidentifier [not null]
+  [ScannedByUserId] uniqueidentifier [not null]
+  [Purpose] nvarchar(32) [not null]
+  [ContextId] uniqueidentifier
+  [IpAddress] nvarchar(64)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [Departments] {
+  [Id] uniqueidentifier [pk, not null]
+  [Name] nvarchar(128) [not null]
+  [Code] nvarchar(16) [not null]
+  [IsActive] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [DigitalCards] {
+  [Id] uniqueidentifier [pk, not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [CardNumber] nvarchar(32) [not null]
+  [IssuedAtUtc] datetime2 [not null]
+  [ExpiresAtUtc] datetime2 [not null]
+  [Status] nvarchar(32) [not null]
+  [RevokedAtUtc] datetime2
+  [RevocationReason] nvarchar(512)
+  [QrSecretProtected] nvarchar(max) [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [DigitalSignatures] {
+  [Id] uniqueidentifier [pk, not null]
+  [Name] nvarchar(128) [not null]
+  [SignatoryName] nvarchar(160) [not null]
+  [Designation] nvarchar(160) [not null]
+  [ImagePath] nvarchar(512) [not null]
+  [ImageHash] nvarchar(128)
+  [IsActive] bit [not null]
+  [CreatedByUserId] uniqueidentifier [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [ExamTerms] {
+  [Id] uniqueidentifier [pk, not null]
+  [Name] nvarchar(128) [not null]
+  [AcademicYear] nvarchar(32) [not null]
+  [StartDate] date [not null]
+  [EndDate] date [not null]
+  [IsActive] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [FaceEmbeddings] {
+  [Id] uniqueidentifier [pk, not null]
+  [UserId] uniqueidentifier [not null]
+  [EmbeddingProtected] nvarchar(max) [not null]
+  [ModelName] nvarchar(64) [not null]
+  [ModelVersion] nvarchar(32) [not null]
+  [LivenessScore] float [not null]
+  [QualityScore] float [not null]
+  [ConsentAtUtc] datetime2 [not null]
+  [ConsentVersion] nvarchar(16) [not null]
+  [IsActive] bit [not null]
+  [RegisteredAtUtc] datetime2 [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [FaceLivenessChallenges] {
+  [Id] uniqueidentifier [pk, not null]
+  [UserId] uniqueidentifier [not null]
+  [Nonce] nvarchar(64) [not null]
+  [ChallengeType] nvarchar(32) [not null]
+  [IssuedAtUtc] datetime2 [not null]
+  [ExpiresAtUtc] datetime2 [not null]
+  [CompletedAtUtc] datetime2
+  [IsUsed] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [FaceVerificationAttempts] {
+  [Id] uniqueidentifier [pk, not null]
+  [UserId] uniqueidentifier [not null]
+  [Purpose] nvarchar(32) [not null]
+  [Success] bit [not null]
+  [CosineDistance] float
+  [LivenessScore] float
+  [FailureReason] nvarchar(64)
+  [IpAddress] nvarchar(64)
+  [DeviceInfo] nvarchar(256)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [GeneratedReports] {
+  [Id] uniqueidentifier [pk, not null]
+  [Type] nvarchar(32) [not null]
+  [Format] nvarchar(16) [not null]
+  [PeriodStartUtc] datetime2 [not null]
+  [PeriodEndUtc] datetime2 [not null]
+  [GeneratedByUserId] uniqueidentifier
+  [FilePath] nvarchar(512) [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [LabAdminAssignments] {
+  [Id] uniqueidentifier [pk, not null]
+  [LabId] uniqueidentifier [not null]
+  [UserId] uniqueidentifier [not null]
+  [AssignedAtUtc] datetime2 [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [LabPasswordRequests] {
+  [Id] uniqueidentifier [pk, not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [LabId] uniqueidentifier [not null]
+  [Reason] nvarchar(1000)
+  [Status] nvarchar(32) [not null]
+  [RequestedAtUtc] datetime2 [not null]
+  [HandledByUserId] uniqueidentifier
+  [HandledAtUtc] datetime2
+  [StaticPasswordId] uniqueidentifier
+  [AdminNotes] nvarchar(1000)
+  [RejectionReason] nvarchar(512)
+  [DeliveredAtUtc] datetime2
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [Labs] {
+  [Id] uniqueidentifier [pk, not null]
+  [Name] nvarchar(128) [not null]
+  [Code] nvarchar(32) [not null]
+  [Room] nvarchar(64)
+  [IsActive] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [LabStaticPasswords] {
+  [Id] uniqueidentifier [pk, not null]
+  [LabId] uniqueidentifier [not null]
+  [Label] nvarchar(64) [not null]
+  [PasswordProtected] nvarchar(max) [not null]
+  [IsActive] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [Notifications] {
+  [Id] uniqueidentifier [pk, not null]
+  [UserId] uniqueidentifier [not null]
+  [Title] nvarchar(160) [not null]
+  [Body] nvarchar(2000) [not null]
+  [Type] nvarchar(32) [not null]
+  [Link] nvarchar(512)
+  [IsRead] bit [not null]
+  [ReadAtUtc] datetime2
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [ParkingLots] {
+  [Id] uniqueidentifier [pk, not null]
+  [Name] nvarchar(128) [not null]
+  [Capacity] int [not null]
+  [IsActive] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [ParkingSessions] {
+  [Id] uniqueidentifier [pk, not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [VehicleId] uniqueidentifier [not null]
+  [ParkingLotId] uniqueidentifier [not null]
+  [CheckInAtUtc] datetime2 [not null]
+  [CheckOutAtUtc] datetime2
+  [CheckInByUserId] uniqueidentifier [not null]
+  [CheckOutByUserId] uniqueidentifier
+  [Status] nvarchar(32) [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [RefreshTokens] {
+  [Id] uniqueidentifier [pk, not null]
+  [UserId] uniqueidentifier [not null]
+  [FamilyId] uniqueidentifier [not null]
+  [TokenHash] nvarchar(128) [not null]
+  [ExpiresAtUtc] datetime2 [not null]
+  [RevokedAtUtc] datetime2
+  [ReplacedByTokenHash] nvarchar(128)
+  [CreatedByIp] nvarchar(64)
+  [UserAgent] nvarchar(256)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [SportsEquipment] {
+  [Id] uniqueidentifier [pk, not null]
+  [Name] nvarchar(128) [not null]
+  [Code] nvarchar(32) [not null]
+  [TotalQuantity] int [not null]
+  [AvailableQuantity] int [not null]
+  [Condition] nvarchar(256)
+  [IsActive] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [SportsEquipmentLoans] {
+  [Id] uniqueidentifier [pk, not null]
+  [EquipmentId] uniqueidentifier [not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [IssuedByUserId] uniqueidentifier [not null]
+  [Quantity] int [not null]
+  [IssuedAtUtc] datetime2 [not null]
+  [DueAtUtc] datetime2 [not null]
+  [ReturnedAtUtc] datetime2
+  [ReturnedToUserId] uniqueidentifier
+  [Status] nvarchar(32) [not null]
+  [Notes] nvarchar(1000)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [StudentApplications] {
+  [Id] uniqueidentifier [pk, not null]
+  [FullName] nvarchar(160) [not null]
+  [RegNo] nvarchar(32) [not null]
+  [Email] nvarchar(160)
+  [Phone] nvarchar(32)
+  [Program] nvarchar(128)
+  [Batch] nvarchar(32)
+  [DepartmentId] uniqueidentifier
+  [Status] nvarchar(32) [not null]
+  [ReviewedByUserId] uniqueidentifier
+  [ReviewedAtUtc] datetime2
+  [RejectionReason] nvarchar(512)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [StudentProfiles] {
+  [Id] uniqueidentifier [pk, not null]
+  [UserId] uniqueidentifier [not null]
+  [RegNo] nvarchar(32) [not null]
+  [Program] nvarchar(128)
+  [Batch] nvarchar(32)
+  [DepartmentId] uniqueidentifier
+  [Semester] int
+  [AdmissionDate] date
+  [ProfilePhotoPath] nvarchar(512)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [SystemSettings] {
+  [Id] uniqueidentifier [pk, not null]
+  [Key] nvarchar(128) [not null]
+  [Value] nvarchar(4000) [not null]
+  [Description] nvarchar(512)
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [Users] {
+  [Id] uniqueidentifier [pk, not null]
+  [Username] nvarchar(64) [not null]
+  [PasswordHash] nvarchar(256) [not null]
+  [Role] nvarchar(32) [not null]
+  [FullName] nvarchar(160)
+  [Email] nvarchar(160)
+  [Phone] nvarchar(32)
+  [DepartmentId] uniqueidentifier
+  [MustChangePassword] bit [not null]
+  [IsActive] bit [not null]
+  [FailedLoginCount] int [not null]
+  [LockoutEndUtc] datetime2
+  [LastLoginAtUtc] datetime2
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Table [Vehicles] {
+  [Id] uniqueidentifier [pk, not null]
+  [StudentUserId] uniqueidentifier [not null]
+  [RegistrationNumber] nvarchar(32) [not null]
+  [MakeModel] nvarchar(128)
+  [Color] nvarchar(32)
+  [IsActive] bit [not null]
+  [CreatedAtUtc] datetime2 [not null]
+  [UpdatedAtUtc] datetime2 [not null]
+  [RowVersion] timestamp
+}
+
+Ref: [AdmitCardRequests].[ExamTermId] > [ExamTerms].[Id]
+Ref: [AdmitCardRequests].[ReviewedByUserId] > [Users].[Id]
+Ref: [AdmitCardRequests].[StudentUserId] > [Users].[Id]
+Ref: [AdmitCards].[ExamTermId] > [ExamTerms].[Id]
+Ref: [AdmitCards].[RequestId] > [AdmitCardRequests].[Id]
+Ref: [AdmitCards].[SignatureId] > [DigitalSignatures].[Id]
+Ref: [AdmitCards].[StudentUserId] > [Users].[Id]
+Ref: [AuditLogs].[UserId] > [Users].[Id]
+Ref: [BookCopies].[BookId] > [Books].[Id]
+Ref: [BookLoans].[BookCopyId] > [BookCopies].[Id]
+Ref: [BookLoans].[IssuedByUserId] > [Users].[Id]
+Ref: [BookLoans].[ReturnedToUserId] > [Users].[Id]
+Ref: [BookLoans].[StudentUserId] > [Users].[Id]
+Ref: [BorrowConditionPhotos].[HandoverId] > [BorrowHandovers].[Id]
+Ref: [BorrowHandovers].[BorrowerScanLogId] > [CardScanLogs].[Id]
+Ref: [BorrowHandovers].[BorrowerUserId] > [Users].[Id]
+Ref: [BorrowHandovers].[LenderUserId] > [Users].[Id]
+Ref: [BorrowHandovers].[OfferId] > [BorrowOffers].[Id]
+Ref: [BorrowHandovers].[PostId] > [BorrowPosts].[Id]
+Ref: [BorrowOffers].[LenderUserId] > [Users].[Id]
+Ref: [BorrowOffers].[PostId] > [BorrowPosts].[Id]
+Ref: [BorrowOverdueReports].[HandoverId] > [BorrowHandovers].[Id]
+Ref: [BorrowPosts].[OwnerUserId] > [Users].[Id]
+Ref: [CardRequests].[ReviewedByUserId] > [Users].[Id]
+Ref: [CardRequests].[StudentUserId] > [Users].[Id]
+Ref: [CardScanLogs].[DigitalCardId] > [DigitalCards].[Id]
+Ref: [CardScanLogs].[ScannedByUserId] > [Users].[Id]
+Ref: [DigitalCards].[StudentUserId] > [Users].[Id]
+Ref: [FaceEmbeddings].[UserId] > [Users].[Id]
+Ref: [FaceLivenessChallenges].[UserId] > [Users].[Id]
+Ref: [FaceVerificationAttempts].[UserId] > [Users].[Id]
+Ref: [GeneratedReports].[GeneratedByUserId] > [Users].[Id]
+Ref: [LabAdminAssignments].[LabId] > [Labs].[Id]
+Ref: [LabAdminAssignments].[UserId] > [Users].[Id]
+Ref: [LabPasswordRequests].[HandledByUserId] > [Users].[Id]
+Ref: [LabPasswordRequests].[LabId] > [Labs].[Id]
+Ref: [LabPasswordRequests].[StaticPasswordId] > [LabStaticPasswords].[Id]
+Ref: [LabPasswordRequests].[StudentUserId] > [Users].[Id]
+Ref: [LabStaticPasswords].[LabId] > [Labs].[Id]
+Ref: [Notifications].[UserId] > [Users].[Id]
+Ref: [ParkingSessions].[CheckInByUserId] > [Users].[Id]
+Ref: [ParkingSessions].[CheckOutByUserId] > [Users].[Id]
+Ref: [ParkingSessions].[ParkingLotId] > [ParkingLots].[Id]
+Ref: [ParkingSessions].[StudentUserId] > [Users].[Id]
+Ref: [ParkingSessions].[VehicleId] > [Vehicles].[Id]
+Ref: [RefreshTokens].[UserId] > [Users].[Id]
+Ref: [SportsEquipmentLoans].[EquipmentId] > [SportsEquipment].[Id]
+Ref: [SportsEquipmentLoans].[IssuedByUserId] > [Users].[Id]
+Ref: [SportsEquipmentLoans].[ReturnedToUserId] > [Users].[Id]
+Ref: [SportsEquipmentLoans].[StudentUserId] > [Users].[Id]
+Ref: [StudentApplications].[DepartmentId] > [Departments].[Id]
+Ref: [StudentApplications].[ReviewedByUserId] > [Users].[Id]
+Ref: [StudentProfiles].[DepartmentId] > [Departments].[Id]
+Ref: [StudentProfiles].[UserId] > [Users].[Id]
+Ref: [Users].[DepartmentId] > [Departments].[Id]
+Ref: [Vehicles].[StudentUserId] > [Users].[Id]

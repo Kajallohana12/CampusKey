@@ -1,0 +1,6 @@
+@CampusKey.Api_HostAddress = http://localhost:5253
+
+GET {{CampusKey.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,55 @@
+# ------------------------- .NET / Visual Studio -------------------------
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+TestResults/
+*.coverage
+*.trx
+
+# ------------------------------ Node / JS -------------------------------
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ------------------------------ Secrets ---------------------------------
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.Local.json
+secrets.json
+*.pfx
+
+# ------------------------------ Data ------------------------------------
+.pgdata/
+App_Data/
+uploads/
+*.db
+*.sqlite
+
+# --------------------------- Face models --------------------------------
+# Model binaries are downloaded, not committed (see face-models/README.md)
+face-models/*.onnx
+face-models/*.tflite
+!face-models/README.md
+!face-models/checksums.sha256
+
+# ------------------------------ OS / IDE --------------------------------
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+*.log
+
+# Local database backups created by scripts/reset-demo-data.ps1
+backups/
