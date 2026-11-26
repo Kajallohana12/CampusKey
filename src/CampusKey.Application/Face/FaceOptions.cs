@@ -15,7 +15,7 @@ public sealed class FaceOptions
     public string EmbeddingModelPath { get; set; } = "face-models/facenet.onnx";
 
     /// <summary>Maximum accepted cosine distance (1 - similarity) for a match.</summary>
-    public double MatchThreshold { get; set; } = 0.45;
+    public double MatchThreshold { get; set; } = 0.58;
 
     /// <summary>Minimum MiniFASNet live probability (0..1).</summary>
     public double LivenessThreshold { get; set; } = 0.35;
