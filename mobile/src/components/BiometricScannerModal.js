@@ -19,8 +19,8 @@ import {requestCameraAccess} from '../permissions';
 import {colors} from '../theme';
 
 const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
-const OVAL_WIDTH = Math.min(SCREEN_WIDTH * 0.72, 280);
-const OVAL_HEIGHT = OVAL_WIDTH * 1.35;
+const OVAL_WIDTH = Math.min(SCREEN_WIDTH * 0.74, 290);
+const OVAL_HEIGHT = OVAL_WIDTH * 1.38;
 
 export default function BiometricScannerModal({
   visible,
@@ -35,8 +35,10 @@ export default function BiometricScannerModal({
   const [capturing, setCapturing] = useState(false);
   const cameraRef = useRef(null);
 
-  // Animated laser scan line
+  // Animations
   const scanAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const bracketAnim = useRef(new Animated.Value(0.95)).current;
 
   useEffect(() => {
     if (visible) {
@@ -47,7 +49,7 @@ export default function BiometricScannerModal({
       requestCameraAccess({
         title: 'Biometric Camera Access',
         message:
-          'CampusKey uses your front camera for real-time face liveness and 512-D identity verification.',
+          'CampusKey uses the camera for real-time passive liveness checks and 512-D facial feature verification.',
       }).then(allowed => {
         setHasPermission(allowed);
         if (!allowed) {
@@ -57,35 +59,61 @@ export default function BiometricScannerModal({
         }
       });
 
-      // Start scanning laser animation
+      // Continuous laser scan sweep
       const scanLoop = Animated.loop(
         Animated.sequence([
           Animated.timing(scanAnim, {
             toValue: 1,
-            duration: 2200,
-            easing: Easing.inOut(Easing.quad),
+            duration: 2000,
+            easing: Easing.inOut(Easing.cubic),
             useNativeDriver: true,
           }),
           Animated.timing(scanAnim, {
             toValue: 0,
-            duration: 2200,
-            easing: Easing.inOut(Easing.quad),
+            duration: 2000,
+            easing: Easing.inOut(Easing.cubic),
             useNativeDriver: true,
           }),
         ]),
       );
       scanLoop.start();
 
+      // Subtle breathing pulse for brackets & trigger
+      const pulseLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(bracketAnim, {
+            toValue: 1.03,
+            duration: 1400,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(bracketAnim, {
+            toValue: 0.97,
+            duration: 1400,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+      pulseLoop.start();
+
       return () => {
         scanLoop.stop();
+        pulseLoop.stop();
         scanAnim.setValue(0);
+        bracketAnim.setValue(1);
       };
     }
-  }, [visible, scanAnim]);
+  }, [visible, scanAnim, bracketAnim]);
 
   const translateY = scanAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, OVAL_HEIGHT - 4],
+    outputRange: [10, OVAL_HEIGHT - 20],
+  });
+
+  const laserOpacity = scanAnim.interpolate({
+    inputRange: [0, 0.1, 0.9, 1],
+    outputRange: [0.3, 0.95, 0.95, 0.3],
   });
 
   async function handleCapture() {
@@ -96,14 +124,13 @@ export default function BiometricScannerModal({
     try {
       let base64 = null;
 
-      // 1. Try in-app capture with react-native-camera-kit
+      // 1. Try native in-app capture via CameraX
       if (cameraRef.current?.capture) {
         try {
           const result = await cameraRef.current.capture();
           if (result?.base64) {
             base64 = result.base64;
           } else if (result?.uri) {
-            // Read file uri via fetch & FileReader
             try {
               const res = await fetch(result.uri);
               const blob = await res.blob();
@@ -121,11 +148,11 @@ export default function BiometricScannerModal({
                 reader.readAsDataURL(blob);
               });
             } catch (blobErr) {
-              console.warn('[Biometric] blob read failed:', blobErr);
+              console.warn('[Biometric] blob read fallback:', blobErr);
             }
           }
         } catch (captureErr) {
-          console.warn('[Biometric] in-app capture error:', captureErr);
+          console.warn('[Biometric] in-app capture fallback:', captureErr);
         }
       }
 
@@ -150,7 +177,7 @@ export default function BiometricScannerModal({
       }
 
       if (!base64) {
-        throw new Error('No image captured. Please try again.');
+        throw new Error('No image captured. Please hold still and try again.');
       }
 
       await onCapture(base64);
@@ -186,7 +213,7 @@ export default function BiometricScannerModal({
 
       await onCapture(base64);
     } catch (err) {
-      setCameraError(err.message || 'Photo upload failed.');
+      setCameraError(err.message || 'Photo selection failed.');
       setCapturing(false);
     }
   }
@@ -198,40 +225,13 @@ export default function BiometricScannerModal({
   return (
     <Modal
       visible={visible}
-      animationType="slide"
+      animationType="fade"
       transparent={false}
       onRequestClose={onClose}>
-      <StatusBar barStyle="light-content" backgroundColor="#071224" />
-      <SafeAreaView style={styles.container}>
-        {/* Top Executive Header */}
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onClose}
-            style={({pressed}) => [styles.closeBtn, pressed && styles.pressed]}>
-            <Text style={styles.closeBtnText}>✕ Close</Text>
-          </Pressable>
-
-          <View style={styles.headerTitleWrap}>
-            <View style={styles.badgeRow}>
-              <View style={styles.liveDot} />
-              <Text style={styles.badgeText}>AI BIOMETRIC GUARD</Text>
-            </View>
-            <Text style={styles.headerTitle}>
-              {mode === 'register' ? 'Enroll Face ID' : 'Verify Identity'}
-            </Text>
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={toggleCamera}
-            style={({pressed}) => [styles.flipBtn, pressed && styles.pressed]}>
-            <Text style={styles.flipBtnText}>⟲ Flip</Text>
-          </Pressable>
-        </View>
-
-        {/* Viewfinder Section */}
-        <View style={styles.viewfinderContainer}>
+      <StatusBar barStyle="light-content" backgroundColor="#050E1F" />
+      <View style={styles.container}>
+        {/* Full Screen Camera Viewport */}
+        <View style={StyleSheet.absoluteFillObject}>
           {hasPermission ? (
             <Camera
               key={cameraType}
@@ -241,7 +241,10 @@ export default function BiometricScannerModal({
               onError={e => {
                 const msg = e.nativeEvent?.errorMessage || '';
                 console.warn('Camera error:', msg);
-                if (msg.includes('No available camera') && cameraType === 'front') {
+                if (
+                  msg.includes('No available camera') &&
+                  cameraType === 'front'
+                ) {
                   setCameraType('back');
                 } else {
                   setCameraError(msg || 'Camera error');
@@ -255,108 +258,158 @@ export default function BiometricScannerModal({
               </Text>
             </View>
           )}
+        </View>
 
-          {/* Darkened Vignette Overlay Mask */}
-          <View style={styles.overlay}>
-            {/* Instruction Banner Above Oval */}
-            <View style={styles.promptBanner}>
-              <Text style={styles.promptTitle}>
+        {/* Executive Mask Cutout Overlay */}
+        <SafeAreaView style={styles.safeArea}>
+          {/* Top Bar Header */}
+          <View style={styles.topBar}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onClose}
+              style={({pressed}) => [styles.pillBtn, pressed && styles.pressed]}>
+              <Text style={styles.pillBtnText}>✕ Close</Text>
+            </Pressable>
+
+            <View style={styles.headerBadgeWrap}>
+              <View style={styles.badgeRow}>
+                <View style={styles.livePulseDot} />
+                <Text style={styles.badgeMicro}>SECURE AI BIOMETRIC</Text>
+              </View>
+              <Text style={styles.headerTitle}>
+                {mode === 'register' ? 'Enroll Face Profile' : 'Facial Passkey'}
+              </Text>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={toggleCamera}
+              style={({pressed}) => [styles.pillBtn, pressed && styles.pressed]}>
+              <Text style={styles.pillBtnText}>⟲ Flip</Text>
+            </Pressable>
+          </View>
+
+          {/* Central Biometric Targeting Viewport */}
+          <View style={styles.centerSection}>
+            {/* Top Guidance Pill */}
+            <View style={styles.guidancePill}>
+              <Text style={styles.guidanceTitle}>
                 {capturing || busy
                   ? 'Analyzing facial biometrics…'
                   : 'Position your face inside the oval'}
               </Text>
-              <Text style={styles.promptSub}>
+              <Text style={styles.guidanceSubtitle}>
                 {capturing || busy
-                  ? 'RFB-320 detection · MiniFASNetV2 liveness · 512-D match'
-                  : 'Keep head straight, look into the lens & ensure good light'}
+                  ? 'Verifying liveness & 512-D neural cosine similarity'
+                  : 'Look directly at the lens · Hold steady'}
               </Text>
             </View>
 
-            {/* The Biometric Oval Reticle Frame */}
-            <View style={styles.ovalWrapper}>
+            {/* The Biometric Oval Reticle with HUD Elements */}
+            <View style={styles.reticleContainer}>
+              {/* Outer HUD Corner Precision Brackets */}
+              <Animated.View
+                style={[
+                  styles.bracketWrapper,
+                  {transform: [{scale: bracketAnim}]},
+                ]}>
+                <View style={[styles.cornerBracket, styles.bracketTL]} />
+                <View style={[styles.cornerBracket, styles.bracketTR]} />
+                <View style={[styles.cornerBracket, styles.bracketBL]} />
+                <View style={[styles.cornerBracket, styles.bracketBR]} />
+              </Animated.View>
+
+              {/* The Biometric Face Guide Oval */}
               <View
                 style={[
-                  styles.ovalFrame,
-                  (capturing || busy) && styles.ovalFrameActive,
+                  styles.biometricOval,
+                  (capturing || busy) && styles.biometricOvalActive,
                 ]}>
-                {/* 4 Corner Targeting HUD Brackets */}
-                <View style={[styles.corner, styles.cornerTL]} />
-                <View style={[styles.corner, styles.cornerTR]} />
-                <View style={[styles.corner, styles.cornerBL]} />
-                <View style={[styles.corner, styles.cornerBR]} />
+                {/* Center Crosshair Alignment Guides */}
+                <View style={styles.crosshairH} />
+                <View style={styles.crosshairV} />
 
-                {/* Animated Vertical Scanning Laser Line */}
+                {/* Animated Sweeping Laser Line with Beam Glow */}
                 <Animated.View
                   style={[
-                    styles.laserLine,
-                    (capturing || busy) && styles.laserLineActive,
-                    {transform: [{translateY}]},
+                    styles.laserBeam,
+                    (capturing || busy) && styles.laserBeamActive,
+                    {
+                      opacity: laserOpacity,
+                      transform: [{translateY}],
+                    },
                   ]}
                 />
               </View>
+
+              {/* Cardinal Alignment Ticks */}
+              <View style={[styles.cardinalTick, styles.tickTop]} />
+              <View style={[styles.cardinalTick, styles.tickBottom]} />
+              <View style={[styles.cardinalTick, styles.tickLeft]} />
+              <View style={[styles.cardinalTick, styles.tickRight]} />
             </View>
 
-            {/* Engine Trust Tag Below Oval */}
-            <View style={styles.trustTag}>
-              <Text style={styles.trustTagText}>
-                🔒 ONNX 3-Model Pipeline · Ephemeral Raw Data Protection
+            {/* AI Architecture Trust Pill */}
+            <View style={styles.telemetryPill}>
+              <Text style={styles.telemetryText}>
+                ⚡ RFB-320 · MiniFASNetV2 Liveness · ArcFace 512-D
               </Text>
             </View>
           </View>
-        </View>
 
-        {/* Error Notification Toast */}
-        {cameraError ? (
-          <View style={styles.errorToast}>
-            <Text style={styles.errorToastText}>{cameraError}</Text>
-          </View>
-        ) : null}
-
-        {/* Bottom Executive Control Dock */}
-        <View style={styles.bottomDock}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={capturing || busy}
-            onPress={handleCapture}
-            style={({pressed}) => [
-              styles.shutterButtonOuter,
-              pressed && styles.shutterPressed,
-              (capturing || busy) && styles.shutterDisabled,
-            ]}>
-            <View
-              style={[
-                styles.shutterButtonInner,
-                (capturing || busy) && styles.shutterButtonInnerBusy,
-              ]}>
-              {capturing || busy ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <View style={styles.shutterIconWrap}>
-                  <Text style={styles.shutterGlyph}>⛶</Text>
-                  <Text style={styles.shutterLabel}>
-                    {mode === 'register' ? 'CAPTURE & ENROLL' : 'SCAN & VERIFY'}
-                  </Text>
-                </View>
-              )}
+          {/* Error Banner */}
+          {cameraError ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>{cameraError}</Text>
             </View>
-          </Pressable>
+          ) : null}
 
-          <View style={styles.secondaryActions}>
+          {/* Bottom Executive Action Dock */}
+          <View style={styles.bottomDock}>
+            {/* FinTech Dual-Ring Circular Shutter Trigger */}
+            <Pressable
+              accessibilityRole="button"
+              disabled={capturing || busy}
+              onPress={handleCapture}
+              style={({pressed}) => [
+                styles.shutterOuterRing,
+                pressed && styles.shutterPressed,
+                (capturing || busy) && styles.shutterBusyRing,
+              ]}>
+              <View
+                style={[
+                  styles.shutterInnerButton,
+                  (capturing || busy) && styles.shutterInnerButtonBusy,
+                ]}>
+                {capturing || busy ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <View style={styles.shutterContent}>
+                    <Text style={styles.shutterGlyph}>⛶</Text>
+                    <Text style={styles.shutterText}>
+                      {mode === 'register' ? 'ENROLL FACE' : 'SCAN & VERIFY'}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </Pressable>
+
+            {/* Gallery Upload Link */}
             <Pressable
               accessibilityRole="button"
               disabled={capturing || busy}
               onPress={handlePickFromGallery}
               style={({pressed}) => [
-                styles.secondaryLink,
+                styles.galleryLink,
                 pressed && styles.pressed,
               ]}>
-              <Text style={styles.secondaryLinkText}>
-                📁 Choose from Photo Library
+              <Text style={styles.galleryLinkText}>
+                📁 Choose Photo from Device Library
               </Text>
             </Pressable>
           </View>
-        </View>
-      </SafeAreaView>
+        </SafeAreaView>
+      </View>
     </Modal>
   );
 }
@@ -364,78 +417,18 @@ export default function BiometricScannerModal({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#071224',
+    backgroundColor: '#050E1F',
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 10 : 14,
-    paddingBottom: 14,
-    backgroundColor: '#071224',
-    borderBottomWidth: 1,
-    borderBottomColor: '#13284A',
-    zIndex: 10,
-  },
-  closeBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    backgroundColor: '#13284A',
-    borderRadius: 8,
-  },
-  closeBtnText: {
-    color: '#E3EAF4',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  headerTitleWrap: {
-    alignItems: 'center',
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#10B981',
-    marginRight: 6,
-  },
-  badgeText: {
-    color: '#6C9BF2',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  headerTitle: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  flipBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    backgroundColor: '#13284A',
-    borderRadius: 8,
-  },
-  flipBtnText: {
-    color: '#6C9BF2',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  viewfinderContainer: {
+  safeArea: {
     flex: 1,
-    position: 'relative',
-    overflow: 'hidden',
-    backgroundColor: '#000000',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(5, 14, 31, 0.40)', // Frosted dark vignette mask
   },
   noCameraFallback: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#050E1F',
     padding: 24,
   },
   noCameraText: {
@@ -443,40 +436,131 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
   },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
+  topBar: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 20,
-    backgroundColor: 'rgba(7, 18, 36, 0.45)',
+    paddingHorizontal: 16,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 12,
+    paddingBottom: 10,
+    zIndex: 20,
   },
-  promptBanner: {
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: 'rgba(7, 18, 36, 0.85)',
+  pillBtn: {
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    backgroundColor: 'rgba(10, 30, 66, 0.75)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#1D5FE0',
+    borderColor: 'rgba(108, 155, 242, 0.35)',
   },
-  promptTitle: {
+  pillBtnText: {
+    color: '#E3EAF4',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+  headerBadgeWrap: {
+    alignItems: 'center',
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 3,
+  },
+  livePulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#10B981',
+    marginRight: 6,
+  },
+  badgeMicro: {
+    color: '#6C9BF2',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+  },
+  headerTitle: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  centerSection: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 6,
+  },
+  guidancePill: {
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    backgroundColor: 'rgba(7, 20, 44, 0.88)',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#1D5FE0',
+    marginBottom: 16,
+    maxWidth: SCREEN_WIDTH * 0.88,
+  },
+  guidanceTitle: {
+    color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
   },
-  promptSub: {
+  guidanceSubtitle: {
     color: '#93B4F6',
     fontSize: 11,
     marginTop: 2,
     textAlign: 'center',
   },
-  ovalWrapper: {
+  reticleContainer: {
+    width: OVAL_WIDTH + 36,
+    height: OVAL_HEIGHT + 36,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 10,
+    position: 'relative',
   },
-  ovalFrame: {
+  bracketWrapper: {
+    position: 'absolute',
+    width: OVAL_WIDTH + 32,
+    height: OVAL_HEIGHT + 32,
+  },
+  cornerBracket: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    borderColor: '#6C9BF2',
+  },
+  bracketTL: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 3,
+    borderLeftWidth: 3,
+    borderTopLeftRadius: 10,
+  },
+  bracketTR: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 3,
+    borderRightWidth: 3,
+    borderTopRightRadius: 10,
+  },
+  bracketBL: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 3,
+    borderLeftWidth: 3,
+    borderBottomLeftRadius: 10,
+  },
+  bracketBR: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 3,
+    borderRightWidth: 3,
+    borderBottomRightRadius: 10,
+  },
+  biometricOval: {
     width: OVAL_WIDTH,
     height: OVAL_HEIGHT,
     borderRadius: OVAL_WIDTH / 2,
@@ -485,99 +569,110 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  ovalFrameActive: {
+  biometricOvalActive: {
     borderColor: '#10B981',
     borderWidth: 3,
   },
-  corner: {
+  crosshairH: {
     position: 'absolute',
-    width: 20,
-    height: 20,
-    borderColor: '#6C9BF2',
+    width: 18,
+    height: 1.5,
+    backgroundColor: 'rgba(108, 155, 242, 0.45)',
   },
-  cornerTL: {
-    top: 14,
-    left: 14,
-    borderTopWidth: 3,
-    borderLeftWidth: 3,
+  crosshairV: {
+    position: 'absolute',
+    width: 1.5,
+    height: 18,
+    backgroundColor: 'rgba(108, 155, 242, 0.45)',
   },
-  cornerTR: {
-    top: 14,
-    right: 14,
-    borderTopWidth: 3,
-    borderRightWidth: 3,
-  },
-  cornerBL: {
-    bottom: 14,
-    left: 14,
-    borderBottomWidth: 3,
-    borderLeftWidth: 3,
-  },
-  cornerBR: {
-    bottom: 14,
-    right: 14,
-    borderBottomWidth: 3,
-    borderRightWidth: 3,
-  },
-  laserLine: {
-    width: '100%',
+  laserBeam: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
     height: 3,
-    backgroundColor: '#1D5FE0',
-    shadowColor: '#6C9BF2',
-    shadowOpacity: 0.9,
-    shadowRadius: 8,
-    elevation: 6,
+    backgroundColor: '#38BDF8',
+    shadowColor: '#38BDF8',
+    shadowOpacity: 0.95,
+    shadowRadius: 12,
+    elevation: 8,
   },
-  laserLineActive: {
+  laserBeamActive: {
     backgroundColor: '#10B981',
-    shadowColor: '#34D399',
+    shadowColor: '#10B981',
     height: 4,
   },
-  trustTag: {
+  cardinalTick: {
+    position: 'absolute',
+    backgroundColor: '#1D5FE0',
+  },
+  tickTop: {
+    top: 10,
+    width: 2,
+    height: 8,
+  },
+  tickBottom: {
+    bottom: 10,
+    width: 2,
+    height: 8,
+  },
+  tickLeft: {
+    left: 10,
+    width: 8,
+    height: 2,
+  },
+  tickRight: {
+    right: 10,
+    width: 8,
+    height: 2,
+  },
+  telemetryPill: {
+    marginTop: 16,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 12,
-    backgroundColor: 'rgba(7, 18, 36, 0.8)',
+    backgroundColor: 'rgba(7, 20, 44, 0.75)',
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#13284A',
+    borderColor: 'rgba(19, 40, 74, 0.8)',
   },
-  trustTagText: {
-    color: '#A0AEC0',
+  telemetryText: {
+    color: '#8CAAD8',
     fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.5,
+    fontWeight: '700',
+    letterSpacing: 0.6,
   },
-  errorToast: {
+  errorBanner: {
     backgroundColor: '#FEE2E2',
     borderColor: '#EF4444',
     borderWidth: 1,
     paddingVertical: 8,
     paddingHorizontal: 16,
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     marginBottom: 8,
     borderRadius: 8,
   },
-  errorToastText: {
+  errorBannerText: {
     color: '#991B1B',
     fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
   },
   bottomDock: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: Platform.OS === 'ios' ? 20 : 16,
-    backgroundColor: '#071224',
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 16,
+    backgroundColor: 'rgba(5, 14, 31, 0.85)',
     borderTopWidth: 1,
-    borderTopColor: '#13284A',
+    borderTopColor: 'rgba(19, 40, 74, 0.7)',
     alignItems: 'center',
   },
-  shutterButtonOuter: {
+  shutterOuterRing: {
     width: '100%',
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: '#13284A',
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#0F2B66',
     padding: 3,
     alignItems: 'center',
     justifyContent: 'center',
@@ -586,21 +681,21 @@ const styles = StyleSheet.create({
     opacity: 0.85,
     transform: [{scale: 0.98}],
   },
-  shutterDisabled: {
-    opacity: 0.6,
+  shutterBusyRing: {
+    backgroundColor: '#091C42',
   },
-  shutterButtonInner: {
+  shutterInnerButton: {
     width: '100%',
     height: '100%',
-    borderRadius: 24,
+    borderRadius: 25,
     backgroundColor: '#1D5FE0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  shutterButtonInnerBusy: {
-    backgroundColor: '#0F3C99',
+  shutterInnerButtonBusy: {
+    backgroundColor: '#133F99',
   },
-  shutterIconWrap: {
+  shutterContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -608,23 +703,21 @@ const styles = StyleSheet.create({
   shutterGlyph: {
     color: '#FFFFFF',
     fontSize: 18,
-    marginRight: 8,
-    fontWeight: '800',
+    marginRight: 9,
+    fontWeight: '900',
   },
-  shutterLabel: {
+  shutterText: {
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
-  secondaryActions: {
-    marginTop: 12,
-  },
-  secondaryLink: {
+  galleryLink: {
+    marginTop: 10,
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
-  secondaryLinkText: {
+  galleryLinkText: {
     color: '#6C9BF2',
     fontSize: 12,
     fontWeight: '600',
