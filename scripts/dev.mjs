@@ -235,10 +235,14 @@ async function main() {
       return
     }
     log('starting the Android emulator (this can take a minute)...')
-    spawn(emulator, ['-avd', avd, '-no-snapshot-load', '-no-snapshot-save'], {
-      detached: true,
-      stdio: 'ignore',
-    }).unref()
+    spawn(
+      emulator,
+      ['-avd', avd, '-no-snapshot-load', '-camera-front', 'webcam0', '-camera-back', 'webcam0'],
+      {
+        detached: true,
+        stdio: 'ignore',
+      },
+    ).unref()
     await waitFor('emulator', async () => Boolean(deviceId()), 180000)
     device = deviceId()
   }

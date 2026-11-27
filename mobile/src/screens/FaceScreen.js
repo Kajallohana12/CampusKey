@@ -11,6 +11,7 @@ import {
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {api} from '../api/client';
 import Badge from '../components/Badge';
+import BiometricScannerModal from '../components/BiometricScannerModal';
 import PrimaryButton from '../components/PrimaryButton';
 import ScreenHeader from '../components/ScreenHeader';
 import {requestCameraAccess} from '../permissions';
@@ -51,11 +52,19 @@ function describeError(error) {
   }
 }
 
-function Detail({label, value, last = false}) {
+function Detail({label, value, last = false, dark = false}) {
   return (
-    <View style={[styles.detailRow, !last && styles.detailDivider]}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
+    <View
+      style={[
+        styles.detailRow,
+        !last && (dark ? styles.darkDetailDivider : styles.detailDivider),
+      ]}>
+      <Text style={[styles.detailLabel, dark && styles.darkDetailLabel]}>
+        {label}
+      </Text>
+      <Text style={[styles.detailValue, dark && styles.darkDetailValue]}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -70,6 +79,7 @@ export default function FaceScreen({onBack}) {
   const [consent, setConsent] = useState(false);
   const [result, setResult] = useState(null);
   const [cameraDenied, setCameraDenied] = useState(false);
+  const [scannerVisible, setScannerVisible] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -91,6 +101,43 @@ export default function FaceScreen({onBack}) {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function handleBiometricCapture(base64) {
+    setError('');
+    setResult(null);
+    setBusy(true);
+    try {
+      const challenge = await api.faceChallenge();
+      if (mode === 'register') {
+        const registered = await api.registerFace(
+          base64,
+          true,
+          challenge.nonce,
+        );
+        setResult({kind: 'register', ...registered});
+      } else {
+        const verified = await api.verifyFace(base64, challenge.nonce);
+        setResult({kind: 'verify', ...verified});
+      }
+      setScannerVisible(false);
+      await load();
+    } catch (err) {
+      setError(describeError(err));
+      setScannerVisible(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openBiometricScanner() {
+    setError('');
+    setResult(null);
+    if (mode === 'register' && !consent) {
+      setError('Tick the consent box before enrolling your face.');
+      return;
+    }
+    setScannerVisible(true);
+  }
 
   async function capture(modeToRun, fromGallery = false) {
     setError('');
@@ -318,8 +365,8 @@ export default function FaceScreen({onBack}) {
                 busy
                   ? 'Checking…'
                   : mode === 'register'
-                    ? 'Open camera & enrol'
-                    : 'Open camera & verify'
+                    ? '⚡ Open Biometric Camera & Enrol'
+                    : '⚡ Open Biometric Camera & Verify'
               }
               busy={busy}
               disabled={
@@ -327,7 +374,7 @@ export default function FaceScreen({onBack}) {
                 locked ||
                 (mode === 'register' && !consent)
               }
-              onPress={() => capture(mode, false)}
+              onPress={openBiometricScanner}
             />
 
             <Pressable
@@ -394,22 +441,26 @@ export default function FaceScreen({onBack}) {
               <Detail
                 label="Liveness"
                 value={percent(result.livenessScore)}
+                dark
               />
-              <Detail label="Quality" value={percent(result.qualityScore)} />
+              <Detail label="Quality" value={percent(result.qualityScore)} dark />
               <Detail
                 label="Detection"
                 value={percent(result.detectionScore)}
+                dark
               />
               {result.kind === 'verify' ? (
                 <Detail
                   label="Similarity"
                   value={percent(result.similarity)}
+                  dark
                 />
               ) : null}
               {result.failureReason ? (
                 <Detail
                   label="Reason"
                   value={result.failureReason.replaceAll('_', ' ').toLowerCase()}
+                  dark
                   last
                 />
               ) : null}
@@ -495,6 +546,14 @@ export default function FaceScreen({onBack}) {
           </View>
         </ScrollView>
       )}
+
+      <BiometricScannerModal
+        visible={scannerVisible}
+        mode={mode}
+        busy={busy}
+        onCapture={handleBiometricCapture}
+        onClose={() => setScannerVisible(false)}
+      />
     </View>
   );
 }
@@ -561,6 +620,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flexShrink: 1,
     textAlign: 'right',
+  },
+  darkDetailDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  darkDetailLabel: {
+    color: colors.muted,
+  },
+  darkDetailValue: {
+    color: colors.text,
   },
   card: {
     backgroundColor: colors.card,
