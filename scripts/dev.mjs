@@ -237,7 +237,7 @@ async function main() {
     log('starting the Android emulator (this can take a minute)...')
     spawn(
       emulator,
-      ['-avd', avd, '-no-snapshot-load', '-camera-front', 'webcam0', '-camera-back', 'webcam0'],
+      ['-avd', avd, '-no-snapshot-load', '-camera-front', 'webcam0', '-camera-back', 'emulated'],
       {
         detached: true,
         stdio: 'ignore',
